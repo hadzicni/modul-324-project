@@ -24,7 +24,7 @@ function subscribe(listener: () => void) {
 }
 
 function getSnapshot() {
-  const raw = localStorage.getItem(STORAGE_KEY);
+  const raw = window.localStorage.getItem(STORAGE_KEY);
   // useSyncExternalStore expects the same array as long as the stored data has not changed.
   if (raw !== cachedRaw) {
     cachedRaw = raw;
@@ -57,7 +57,7 @@ export function useStoredTournaments() {
   );
 
   function setTournaments(nextTournaments: Tournament[]) {
-    saveTournaments(localStorage, nextTournaments);
+    saveTournaments(window.localStorage, nextTournaments);
     listeners.forEach((listener) => listener());
   }
 
