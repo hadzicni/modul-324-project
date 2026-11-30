@@ -15,6 +15,33 @@ export default function Tournaments() {
     setName("");
   }
 
+  function handleAddParticipant(
+    event: FormEvent<HTMLFormElement>,
+    tournamentId: string,
+  ) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const participantName = new FormData(form).get("participantName");
+    if (typeof participantName !== "string" || !participantName.trim()) {
+      return;
+    }
+
+    setTournaments(
+      tournaments.map((tournament) =>
+        tournament.id === tournamentId
+          ? {
+              ...tournament,
+              participants: [
+                ...tournament.participants,
+                participantName.trim(),
+              ],
+            }
+          : tournament,
+      ),
+    );
+    form.reset();
+  }
+
   return (
     <>
       <section className="bg-neutral-50 px-4 py-16 dark:bg-neutral-900">
@@ -88,6 +115,40 @@ export default function Tournaments() {
                 <p className="text-sm text-gray-500 dark:text-gray-400">
                   {tournament.participants.length} Teilnehmer
                 </p>
+                <ul
+                  aria-label={`Teilnehmer von ${tournament.name}`}
+                  className="mt-2 list-inside list-disc text-gray-700 dark:text-gray-300"
+                >
+                  {tournament.participants.map((participant, index) => (
+                    <li key={`${participant}-${index}`}>{participant}</li>
+                  ))}
+                </ul>
+                <form
+                  onSubmit={(event) =>
+                    handleAddParticipant(event, tournament.id)
+                  }
+                  className="mt-4 flex flex-col gap-3 sm:flex-row"
+                >
+                  <label
+                    htmlFor={`participant-name-${tournament.id}`}
+                    className="sr-only"
+                  >
+                    Teilnehmername für {tournament.name}
+                  </label>
+                  <input
+                    id={`participant-name-${tournament.id}`}
+                    name="participantName"
+                    required
+                    placeholder="Teilnehmername"
+                    className="flex-1 rounded-md border border-gray-300 bg-gray-100 px-4 py-2 text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-50"
+                  />
+                  <button
+                    type="submit"
+                    className="rounded-md bg-gray-700 px-6 py-2 font-bold text-white hover:bg-gray-900 dark:bg-gray-200 dark:text-gray-900 dark:hover:bg-white"
+                  >
+                    Hinzufügen
+                  </button>
+                </form>
               </li>
             ))}
           </ul>
