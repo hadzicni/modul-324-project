@@ -67,6 +67,23 @@ export default function Tournaments() {
     );
   }
 
+  function handleDeleteTournament(
+    tournamentId: string,
+    tournamentName: string,
+  ) {
+    if (
+      !window.confirm(
+        `Soll das Turnier "${tournamentName}" wirklich gelöscht werden?`,
+      )
+    ) {
+      return;
+    }
+
+    setTournaments(
+      tournaments.filter((tournament) => tournament.id !== tournamentId),
+    );
+  }
+
   return (
     <>
       <section className="bg-neutral-50 px-4 py-16 dark:bg-neutral-900">
@@ -134,12 +151,26 @@ export default function Tournaments() {
                 key={tournament.id}
                 className="rounded-lg border border-gray-300 bg-white px-8 py-4 dark:border-gray-600 dark:bg-gray-900"
               >
-                <p className="font-bold text-gray-900 dark:text-gray-50">
-                  {tournament.name}
-                </p>
-                <p className="text-sm text-gray-500 dark:text-gray-400">
-                  {tournament.participants.length} Teilnehmer
-                </p>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="font-bold text-gray-900 dark:text-gray-50">
+                      {tournament.name}
+                    </p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                      {tournament.participants.length} Teilnehmer
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={`Turnier ${tournament.name} löschen`}
+                    onClick={() =>
+                      handleDeleteTournament(tournament.id, tournament.name)
+                    }
+                    className="rounded-md border border-gray-300 px-3 py-1 text-sm text-gray-700 hover:border-red-700 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-500 dark:border-gray-600 dark:text-gray-300 dark:hover:border-red-400 dark:hover:text-red-400"
+                  >
+                    Löschen
+                  </button>
+                </div>
                 <ul
                   aria-label={`Teilnehmer von ${tournament.name}`}
                   className="mt-2 list-disc pl-5 text-gray-700 dark:text-gray-300"
