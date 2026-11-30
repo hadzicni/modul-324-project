@@ -1,8 +1,10 @@
 import { createElement } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import Tournaments from "../app/ui/tournaments";
 
+// Tournaments are saved in localStorage, so every test starts with an empty storage.
+beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
 describe("tournament creation integration", () => {
