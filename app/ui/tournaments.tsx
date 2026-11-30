@@ -1,10 +1,11 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { createTournament, type Tournament } from "@/lib/tournament";
+import { createTournament } from "@/lib/tournament";
+import { useStoredTournaments } from "@/app/ui/use-stored-tournaments";
 
 export default function Tournaments() {
-  const [tournaments, setTournaments] = useState<Tournament[]>([]);
+  const { tournaments, setTournaments, isLoaded } = useStoredTournaments();
   const [name, setName] = useState("");
   const nameInput = useRef<HTMLInputElement>(null);
 
@@ -61,7 +62,7 @@ export default function Tournaments() {
         <h2 className="text-xl font-bold text-gray-900 dark:text-gray-50">
           Meine Turniere
         </h2>
-        {tournaments.length === 0 ? (
+        {!isLoaded ? null : tournaments.length === 0 ? (
           <div className="flex flex-col items-center gap-4 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 px-4 py-8 dark:border-gray-600 dark:bg-gray-900">
             <p className="text-gray-700 dark:text-gray-300">
               Noch keine Turniere vorhanden.
