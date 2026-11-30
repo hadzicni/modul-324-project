@@ -42,6 +42,31 @@ export default function Tournaments() {
     form.reset();
   }
 
+  function handleRemoveParticipant(
+    tournamentId: string,
+    participantIndex: number,
+    participantName: string,
+  ) {
+    if (
+      !window.confirm(`Soll "${participantName}" wirklich entfernt werden?`)
+    ) {
+      return;
+    }
+
+    setTournaments(
+      tournaments.map((tournament) =>
+        tournament.id === tournamentId
+          ? {
+              ...tournament,
+              participants: tournament.participants.filter(
+                (_, index) => index !== participantIndex,
+              ),
+            }
+          : tournament,
+      ),
+    );
+  }
+
   return (
     <>
       <section className="bg-neutral-50 px-4 py-16 dark:bg-neutral-900">
@@ -117,10 +142,41 @@ export default function Tournaments() {
                 </p>
                 <ul
                   aria-label={`Teilnehmer von ${tournament.name}`}
-                  className="mt-2 list-inside list-disc text-gray-700 dark:text-gray-300"
+                  className="mt-2 list-disc pl-5 text-gray-700 dark:text-gray-300"
                 >
                   {tournament.participants.map((participant, index) => (
-                    <li key={`${participant}-${index}`}>{participant}</li>
+                    <li key={`${participant}-${index}`} className="py-1">
+                      <div className="flex items-center justify-between gap-3">
+                        <span>{participant}</span>
+                        <button
+                          type="button"
+                          aria-label={`Teilnehmer ${participant} aus ${tournament.name} entfernen (${index + 1})`}
+                          onClick={() =>
+                            handleRemoveParticipant(
+                              tournament.id,
+                              index,
+                              participant,
+                            )
+                          }
+                          className="rounded p-1 text-gray-500 hover:bg-gray-100 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-500 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-red-400"
+                        >
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            className="h-5 w-5"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3"
+                            />
+                          </svg>
+                        </button>
+                      </div>
+                    </li>
                   ))}
                 </ul>
                 <form
