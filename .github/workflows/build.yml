@@ -1,0 +1,49 @@
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        id: install
+        run: pnpm install --frozen-lockfile
+
+      - name: Check TypeScript types
+        id: typecheck
+        run: pnpm exec next typegen && pnpm exec tsc --noEmit
+
+      - name: Build application
+        id: build
+        # Run after a failed type check so both outcomes appear in the report.
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm build
+
+      - name: Create build report
+        if: ${{ !cancelled() }}
+        env:
+          TYPECHECK_OUTCOME: ${{ steps.typecheck.outcome }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+        run: |
+          echo "- TypeScript: $TYPECHECK_OUTCOME" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Production build: $BUILD_OUTCOME" >> "$GITHUB_STEP_SUMMARY"
