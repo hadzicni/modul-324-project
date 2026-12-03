@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.5.0](https://github.com/hadzicni/modul-324-project/compare/v0.4.0...v0.5.0) (2026-12-03)
+
+
+### Features
+
+* Spielpaarungen generieren ([#20](https://github.com/hadzicni/modul-324-project/issues/20)) ([#74](https://github.com/hadzicni/modul-324-project/issues/74)) ([0885321](https://github.com/hadzicni/modul-324-project/commit/0885321807cbde3a74db99f132259caa3b6cd3b1))
+* Teilnehmer per Papierkorb-Icon entfernen ([#19](https://github.com/hadzicni/modul-324-project/issues/19)) ([#72](https://github.com/hadzicni/modul-324-project/issues/72)) ([fe294de](https://github.com/hadzicni/modul-324-project/commit/fe294de0e731dca31578feab8aa3231a9afb1df3))
+* Teilnehmer zu Turnieren hinzufügen ([#18](https://github.com/hadzicni/modul-324-project/issues/18)) ([#70](https://github.com/hadzicni/modul-324-project/issues/70)) ([6eec2a9](https://github.com/hadzicni/modul-324-project/commit/6eec2a9084e397161193f72a4eee80c1d69577b4))
+* Turniere im Browser speichern ([#38](https://github.com/hadzicni/modul-324-project/issues/38)) ([#66](https://github.com/hadzicni/modul-324-project/issues/66)) ([62f4f9f](https://github.com/hadzicni/modul-324-project/commit/62f4f9f358e537eeda085e1608d54ba720adcb4c))
+* Turniere mit Bestätigung löschen ([#39](https://github.com/hadzicni/modul-324-project/issues/39)) ([#73](https://github.com/hadzicni/modul-324-project/issues/73)) ([52ac3ef](https://github.com/hadzicni/modul-324-project/commit/52ac3ef976ecc715c2b694083e7a9eec28c05c82))
+
 ## [0.4.0](https://github.com/hadzicni/modul-324-project/compare/v0.3.0...v0.4.0) (2026-11-23)
 
 
