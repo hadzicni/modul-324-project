@@ -29,4 +29,6 @@ Der Turnierstatus steht als Text beim Turniernamen, zum Beispiel «Runde 2 von 3
 
 Bei gespielten Paarungen stehen beide Resultate neben den Namen. Der Name des Gewinners steht in SemiBold. Noch offene Plätze haben Text wie «Sieger Halbfinal 1» oder «Noch offen». Sobald das Final entschieden ist, erscheint der Name des Turniersiegers mit einem goldgelben Badge «Sieger».
 
+Der Turnierbaum ist über «Öffnen» in der Turnierübersicht erreichbar. Paarungen können ab mindestens zwei Teilnehmern generiert werden. Bei Teilnehmerzahlen, die keine Zweierpotenz sind, erhalten einzelne Teilnehmer ein Freilos.
+
 Die [Mockups](mockups/README.md) zeigen den Aufbau von Startseite und Turnierbaum.

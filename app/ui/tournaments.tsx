@@ -1,7 +1,11 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { createTournament } from "@/lib/tournament";
+import Link from "next/link";
+import {
+  createTournament,
+  updateTournamentParticipants,
+} from "@/lib/tournament";
 import { useStoredTournaments } from "@/app/ui/use-stored-tournaments";
 
 export default function Tournaments() {
@@ -29,13 +33,10 @@ export default function Tournaments() {
     setTournaments(
       tournaments.map((tournament) =>
         tournament.id === tournamentId
-          ? {
-              ...tournament,
-              participants: [
-                ...tournament.participants,
-                participantName.trim(),
-              ],
-            }
+          ? updateTournamentParticipants(tournament, [
+              ...tournament.participants,
+              participantName.trim(),
+            ])
           : tournament,
       ),
     );
@@ -56,12 +57,12 @@ export default function Tournaments() {
     setTournaments(
       tournaments.map((tournament) =>
         tournament.id === tournamentId
-          ? {
-              ...tournament,
-              participants: tournament.participants.filter(
+          ? updateTournamentParticipants(
+              tournament,
+              tournament.participants.filter(
                 (_, index) => index !== participantIndex,
               ),
-            }
+            )
           : tournament,
       ),
     );
@@ -160,6 +161,12 @@ export default function Tournaments() {
                       {tournament.participants.length} Teilnehmer
                     </p>
                   </div>
+                  <Link
+                    href={`/turnier/${tournament.id}`}
+                    className="rounded-md border border-gray-300 px-3 py-1 text-sm text-gray-700 hover:border-blue-700 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-500 dark:border-gray-600 dark:text-gray-300 dark:hover:border-blue-400 dark:hover:text-blue-400"
+                  >
+                    Öffnen
+                  </Link>
                   <button
                     type="button"
                     aria-label={`Turnier ${tournament.name} löschen`}
