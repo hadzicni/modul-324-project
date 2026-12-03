@@ -1,4 +1,8 @@
-import type { Tournament } from "./tournament";
+import type {
+  Tournament,
+  TournamentMatch,
+  TournamentRound,
+} from "./tournament";
 
 export const STORAGE_KEY = "tournament-maker:tournaments";
 
@@ -39,6 +43,40 @@ function isTournament(value: unknown): value is Tournament {
   return (
     typeof tournament.id === "string" &&
     typeof tournament.name === "string" &&
-    Array.isArray(tournament.participants)
+    Array.isArray(tournament.participants) &&
+    tournament.participants.every(
+      (participant) => typeof participant === "string",
+    ) &&
+    (tournament.rounds === undefined || isTournamentRounds(tournament.rounds))
+  );
+}
+
+function isTournamentRounds(value: unknown): value is TournamentRound[] {
+  return (
+    Array.isArray(value) &&
+    value.every((round) => {
+      if (typeof round !== "object" || round === null) {
+        return false;
+      }
+
+      const tournamentRound = round as Record<string, unknown>;
+      return (
+        typeof tournamentRound.name === "string" &&
+        Array.isArray(tournamentRound.matches) &&
+        tournamentRound.matches.every(isTournamentMatch)
+      );
+    })
+  );
+}
+
+function isTournamentMatch(value: unknown): value is TournamentMatch {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+
+  const match = value as Record<string, unknown>;
+  return (
+    (typeof match.participant1 === "string" || match.participant1 === null) &&
+    (typeof match.participant2 === "string" || match.participant2 === null)
   );
 }

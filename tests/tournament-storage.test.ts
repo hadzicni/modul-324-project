@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createTournament, type Tournament } from "../lib/tournament";
+import {
+  createTournament,
+  generatePairings,
+  type Tournament,
+} from "../lib/tournament";
 import {
   loadTournaments,
   parseTournaments,
@@ -42,6 +46,19 @@ describe("saveTournaments and loadTournaments", () => {
     expect(loadTournaments(storage)).toEqual([tournament]);
   });
 
+  it("persists generated rounds", () => {
+    const storage = createMemoryStorage();
+    const tournament = {
+      ...createTournament("Sommer-Cup"),
+      participants: ["Anna", "Ben"],
+      rounds: generatePairings(["Anna", "Ben"]),
+    };
+
+    saveTournaments(storage, [tournament]);
+
+    expect(loadTournaments(storage)).toEqual([tournament]);
+  });
+
   it("returns an empty list when nothing is saved", () => {
     expect(loadTournaments(createMemoryStorage())).toEqual([]);
   });
@@ -58,6 +75,19 @@ describe("parseTournaments", () => {
     const raw = JSON.stringify([tournament, { name: "Ohne Id" }, null]);
 
     expect(parseTournaments(raw)).toEqual([tournament]);
+  });
+
+  it("ignores entries with malformed generated rounds", () => {
+    const raw = JSON.stringify([
+      {
+        id: "turnier-1",
+        name: "Sommer-Cup",
+        participants: ["Anna", "Ben"],
+        rounds: [{ name: "Finale", matches: [{ participant1: "Anna" }] }],
+      },
+    ]);
+
+    expect(parseTournaments(raw)).toEqual([]);
   });
 });
 

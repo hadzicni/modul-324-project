@@ -28,6 +28,9 @@ describe("tournament creation integration", () => {
     expect(screen.queryByText("Noch keine Turniere vorhanden.")).toBeNull();
     expect(screen.getByText("Sommer-Cup")).toBeTruthy();
     expect(screen.getByText("0 Teilnehmer")).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Öffnen" }).getAttribute("href"),
+    ).toMatch(/^\/turnier\/.+/);
     expect(nameInput.value).toBe("");
   });
 
