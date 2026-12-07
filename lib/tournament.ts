@@ -13,6 +13,8 @@ export type TournamentRound = {
 export type TournamentMatch = {
   participant1: string | null;
   participant2: string | null;
+  score1?: number;
+  score2?: number;
 };
 
 export function createTournament(name: string): Tournament {
@@ -76,6 +78,82 @@ export function generatePairings(participants: string[]): TournamentRound[] {
   return rounds;
 }
 
+export function getMatchWinner(match: TournamentMatch): string | null {
+  const { participant1, participant2, score1, score2 } = match;
+  if (score1 === undefined || score2 === undefined || score1 === score2) {
+    return null;
+  }
+
+  return score1 > score2 ? participant1 : participant2;
+}
+
+// The current round is the first one with an open match. Byes have nothing to play.
+// Returns -1 when every match is played.
+export function getCurrentRoundIndex(rounds: TournamentRound[]): number {
+  return rounds.findIndex((round) =>
+    round.matches.some(
+      (match) => hasBothParticipants(match) && getMatchWinner(match) === null,
+    ),
+  );
+}
+
+// A result can only be entered or changed until the next match of the winner is
+// played. Otherwise that match could end up with the wrong participant.
+export function canSaveMatchResult(
+  rounds: TournamentRound[],
+  roundIndex: number,
+  matchIndex: number,
+): boolean {
+  const match = rounds[roundIndex]?.matches[matchIndex];
+  if (!match || !hasBothParticipants(match)) {
+    return false;
+  }
+
+  const nextMatch = rounds[roundIndex + 1]?.matches[Math.floor(matchIndex / 2)];
+  return !nextMatch || getMatchWinner(nextMatch) === null;
+}
+
+export function saveMatchResult(
+  rounds: TournamentRound[],
+  roundIndex: number,
+  matchIndex: number,
+  score1: number,
+  score2: number,
+): TournamentRound[] {
+  if (!canSaveMatchResult(rounds, roundIndex, matchIndex)) {
+    throw new Error("Für dieses Spiel kann kein Ergebnis eingetragen werden.");
+  }
+  if (
+    ![score1, score2].every((score) => Number.isInteger(score) && score >= 0)
+  ) {
+    throw new Error("Resultate müssen ganze Zahlen ab 0 sein.");
+  }
+  if (score1 === score2) {
+    throw new Error("Unentschieden ist nicht möglich.");
+  }
+
+  const playedMatch = {
+    ...rounds[roundIndex].matches[matchIndex],
+    score1,
+    score2,
+  };
+  const nextMatchIndex = Math.floor(matchIndex / 2);
+  const nextPlace = matchIndex % 2 === 0 ? "participant1" : "participant2";
+
+  return rounds.map((round, index) => ({
+    ...round,
+    matches: round.matches.map((match, position) => {
+      if (index === roundIndex && position === matchIndex) {
+        return playedMatch;
+      }
+      if (index === roundIndex + 1 && position === nextMatchIndex) {
+        return { ...match, [nextPlace]: getMatchWinner(playedMatch) };
+      }
+      return match;
+    }),
+  }));
+}
+
 export function updateTournamentParticipants(
   tournament: Tournament,
   participants: string[],
@@ -83,6 +161,10 @@ export function updateTournamentParticipants(
   const updatedTournament = { ...tournament, participants };
   delete updatedTournament.rounds;
   return updatedTournament;
+}
+
+function hasBothParticipants(match: TournamentMatch): boolean {
+  return match.participant1 !== null && match.participant2 !== null;
 }
 
 function getRoundName(matchCount: number): string {

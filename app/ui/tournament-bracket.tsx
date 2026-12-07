@@ -1,11 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { generatePairings, type TournamentRound } from "@/lib/tournament";
+import {
+  canSaveMatchResult,
+  generatePairings,
+  getCurrentRoundIndex,
+  getMatchWinner,
+  saveMatchResult,
+  type TournamentRound,
+} from "@/lib/tournament";
+import MatchCard from "@/app/ui/match-card";
 import { useStoredTournaments } from "@/app/ui/use-stored-tournaments";
 
 const MATCH_HEIGHT = 80;
-const MATCH_GAP = 24;
+// Leaves room for the buttons and the error message below a match.
+const MATCH_GAP = 72;
 const ROUND_HEADER_HEIGHT = 36;
 const COLUMN_WIDTH = 256;
 const COLUMN_GAP = 32;
@@ -23,7 +32,22 @@ export default function TournamentBracket({
       return;
     }
 
-    const rounds = generatePairings(tournament.participants);
+    const hasResults = tournament.rounds?.some((round) =>
+      round.matches.some((match) => getMatchWinner(match) !== null),
+    );
+    if (
+      hasResults &&
+      !window.confirm(
+        "Beim Generieren gehen alle eingetragenen Ergebnisse verloren. Trotzdem neu generieren?",
+      )
+    ) {
+      return;
+    }
+
+    updateRounds(generatePairings(tournament.participants));
+  }
+
+  function updateRounds(rounds: TournamentRound[]) {
     setTournaments(
       tournaments.map((item) =>
         item.id === tournamentId ? { ...item, rounds } : item,
@@ -47,6 +71,8 @@ export default function TournamentBracket({
   }
 
   const canGeneratePairings = tournament.participants.length >= 2;
+  const { rounds } = tournament;
+  const currentRoundIndex = rounds ? getCurrentRoundIndex(rounds) : -1;
 
   return (
     <main className="flex-1 bg-slate-50 px-4 py-8 text-slate-900 sm:px-8">
@@ -64,6 +90,7 @@ export default function TournamentBracket({
           </h1>
           <p className="mt-2 text-sm text-slate-600">
             {tournament.participants.length} Teilnehmer · K.-o.-System
+            {rounds ? ` · ${getStatus(rounds, currentRoundIndex)}` : null}
           </p>
         </header>
 
@@ -97,7 +124,7 @@ export default function TournamentBracket({
           </button>
         </section>
 
-        {tournament.rounds ? (
+        {rounds ? (
           <section
             aria-label={`Turnierbaum von ${tournament.name}`}
             className="overflow-x-auto rounded-lg border border-slate-200 bg-white p-5"
@@ -108,26 +135,20 @@ export default function TournamentBracket({
             >
               <svg
                 aria-hidden="true"
-                className="pointer-events-none absolute left-0 top-0"
+                className="pointer-events-none absolute left-0 top-0 z-20"
                 height={
                   ROUND_HEADER_HEIGHT +
-                  tournament.rounds[0].matches.length *
-                    (MATCH_HEIGHT + MATCH_GAP)
+                  rounds[0].matches.length * (MATCH_HEIGHT + MATCH_GAP)
                 }
                 viewBox={`0 0 ${
-                  tournament.rounds.length * (COLUMN_WIDTH + COLUMN_GAP) -
-                  COLUMN_GAP
+                  rounds.length * (COLUMN_WIDTH + COLUMN_GAP) - COLUMN_GAP
                 } ${
                   ROUND_HEADER_HEIGHT +
-                  tournament.rounds[0].matches.length *
-                    (MATCH_HEIGHT + MATCH_GAP)
+                  rounds[0].matches.length * (MATCH_HEIGHT + MATCH_GAP)
                 }`}
-                width={
-                  tournament.rounds.length * (COLUMN_WIDTH + COLUMN_GAP) -
-                  COLUMN_GAP
-                }
+                width={rounds.length * (COLUMN_WIDTH + COLUMN_GAP) - COLUMN_GAP}
               >
-                {tournament.rounds.slice(1).map((round, roundOffset) => {
+                {rounds.slice(1).map((round, roundOffset) => {
                   const roundIndex = roundOffset + 1;
                   const previousColumnRight =
                     (roundIndex - 1) * (COLUMN_WIDTH + COLUMN_GAP) +
@@ -168,18 +189,27 @@ export default function TournamentBracket({
                   });
                 })}
               </svg>
-              {tournament.rounds.map((round, roundIndex) => {
+              {rounds.map((round, roundIndex) => {
                 const matchStride = MATCH_HEIGHT + MATCH_GAP;
 
                 return (
                   <section
                     key={`${round.name}-${roundIndex}`}
                     aria-label={round.name}
-                    className="relative z-10 shrink-0"
+                    className={`relative z-10 shrink-0 self-stretch rounded-sm ${
+                      roundIndex === currentRoundIndex
+                        ? "bg-blue-50 shadow-[0_0_0_12px_var(--color-blue-50)]"
+                        : ""
+                    }`}
                     style={{ width: `${COLUMN_WIDTH}px` }}
                   >
-                    <h2 className="mb-4 text-sm font-bold uppercase tracking-wide text-slate-600">
+                    <h2 className="mb-4 whitespace-nowrap text-sm font-bold uppercase tracking-wide text-slate-600">
                       {round.name}
+                      {roundIndex === currentRoundIndex ? (
+                        <span className="ml-2 text-xs font-normal normal-case tracking-normal text-blue-700">
+                          Aktuelle Runde
+                        </span>
+                      ) : null}
                     </h2>
                     <div
                       className="flex flex-col"
@@ -188,68 +218,43 @@ export default function TournamentBracket({
                         paddingTop: `${
                           (matchStride * (2 ** roundIndex - 1)) / 2
                         }px`,
+                        paddingBottom: `${MATCH_GAP}px`,
                       }}
                     >
-                      {round.matches.map((match, matchIndex) => (
-                        <article
-                          key={`${roundIndex}-${matchIndex}`}
-                          aria-label={`${round.name}, Spiel ${matchIndex + 1}`}
-                          className="h-20 overflow-hidden rounded-lg border border-slate-300 bg-white"
-                        >
-                          <p
-                            className={`flex h-10 items-center truncate border-b border-slate-200 px-3 text-sm ${
-                              match.participant1 === null
-                                ? "text-slate-500"
-                                : "font-medium text-slate-900"
-                            }`}
-                            title={
-                              match.participant1 ??
-                              getWinnerPlaceholder(
-                                tournament.rounds ?? [],
-                                roundIndex,
-                                matchIndex,
-                                0,
-                              )
+                      {round.matches.map((match, matchIndex) => {
+                        const canSave = canSaveMatchResult(
+                          rounds,
+                          roundIndex,
+                          matchIndex,
+                        );
+
+                        return (
+                          <MatchCard
+                            key={`${roundIndex}-${matchIndex}`}
+                            label={`${round.name}, Spiel ${matchIndex + 1}`}
+                            match={match}
+                            placeholders={[
+                              getPlaceholder(rounds, roundIndex, matchIndex, 0),
+                              getPlaceholder(rounds, roundIndex, matchIndex, 1),
+                            ]}
+                            canEnterResult={
+                              roundIndex === currentRoundIndex && canSave
                             }
-                          >
-                            {match.participant1 ??
-                              getWinnerPlaceholder(
-                                tournament.rounds ?? [],
-                                roundIndex,
-                                matchIndex,
-                                0,
-                              )}
-                          </p>
-                          <p
-                            className={`flex h-10 items-center truncate px-3 text-sm ${
-                              match.participant2 === null && roundIndex === 0
-                                ? "italic text-slate-500"
-                                : match.participant2 === null
-                                  ? "text-slate-500"
-                                  : "font-medium text-slate-900"
-                            }`}
-                            title={
-                              match.participant2 ??
-                              getWinnerPlaceholder(
-                                tournament.rounds ?? [],
-                                roundIndex,
-                                matchIndex,
-                                1,
-                              )
-                            }
-                          >
-                            {match.participant2 === null && roundIndex === 0
-                              ? "Freilos"
-                              : (match.participant2 ??
-                                getWinnerPlaceholder(
-                                  tournament.rounds ?? [],
+                            canChangeResult={canSave}
+                            onSave={(score1, score2) =>
+                              updateRounds(
+                                saveMatchResult(
+                                  rounds,
                                   roundIndex,
                                   matchIndex,
-                                  1,
-                                ))}
-                          </p>
-                        </article>
-                      ))}
+                                  score1,
+                                  score2,
+                                ),
+                              )
+                            }
+                          />
+                        );
+                      })}
                     </div>
                   </section>
                 );
@@ -260,6 +265,15 @@ export default function TournamentBracket({
       </div>
     </main>
   );
+}
+
+function getStatus(
+  rounds: TournamentRound[],
+  currentRoundIndex: number,
+): string {
+  return currentRoundIndex === -1
+    ? "Abgeschlossen"
+    : `Runde ${currentRoundIndex + 1} von ${rounds.length}`;
 }
 
 function getMatchCenter(roundIndex: number, matchIndex: number): number {
@@ -274,7 +288,7 @@ function getMatchCenter(roundIndex: number, matchIndex: number): number {
   );
 }
 
-function getWinnerPlaceholder(
+function getPlaceholder(
   rounds: TournamentRound[],
   roundIndex: number,
   matchIndex: number,
@@ -282,7 +296,7 @@ function getWinnerPlaceholder(
 ): string {
   const previousRound = rounds[roundIndex - 1];
   if (!previousRound) {
-    return "";
+    return "Freilos";
   }
 
   const previousMatchIndex = matchIndex * 2 + participantIndex;
