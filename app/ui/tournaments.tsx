@@ -4,6 +4,7 @@ import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
   createTournament,
+  validateParticipantName,
   updateTournamentParticipants,
 } from "@/lib/tournament";
 import { useStoredTournaments } from "@/app/ui/use-stored-tournaments";
@@ -11,12 +12,22 @@ import { useStoredTournaments } from "@/app/ui/use-stored-tournaments";
 export default function Tournaments() {
   const { tournaments, setTournaments, isLoaded } = useStoredTournaments();
   const [name, setName] = useState("");
+  const [tournamentNameError, setTournamentNameError] = useState("");
+  const [participantErrors, setParticipantErrors] = useState<
+    Record<string, string>
+  >({});
   const nameInput = useRef<HTMLInputElement>(null);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!name.trim()) {
+      setTournamentNameError("Bitte gib einen Turniernamen ein.");
+      return;
+    }
+
     setTournaments([createTournament(name), ...tournaments]);
     setName("");
+    setTournamentNameError("");
   }
 
   function handleAddParticipant(
@@ -26,7 +37,25 @@ export default function Tournaments() {
     event.preventDefault();
     const form = event.currentTarget;
     const participantName = new FormData(form).get("participantName");
-    if (typeof participantName !== "string" || !participantName.trim()) {
+    const tournament = tournaments.find((item) => item.id === tournamentId);
+    if (!tournament) {
+      return;
+    }
+
+    if (typeof participantName !== "string") {
+      setParticipantErrors((errors) => ({
+        ...errors,
+        [tournamentId]: "Bitte gib einen Teilnehmernamen ein.",
+      }));
+      return;
+    }
+
+    const error = validateParticipantName(
+      participantName,
+      tournament.participants,
+    );
+    if (error) {
+      setParticipantErrors((errors) => ({ ...errors, [tournamentId]: error }));
       return;
     }
 
@@ -41,6 +70,11 @@ export default function Tournaments() {
       ),
     );
     form.reset();
+    setParticipantErrors((errors) => {
+      const nextErrors = { ...errors };
+      delete nextErrors[tournamentId];
+      return nextErrors;
+    });
   }
 
   function handleRemoveParticipant(
@@ -110,7 +144,14 @@ export default function Tournaments() {
                 id="tournament-name"
                 ref={nameInput}
                 value={name}
-                onChange={(event) => setName(event.target.value)}
+                aria-invalid={Boolean(tournamentNameError)}
+                aria-describedby={
+                  tournamentNameError ? "tournament-name-error" : undefined
+                }
+                onChange={(event) => {
+                  setName(event.target.value);
+                  setTournamentNameError("");
+                }}
                 placeholder="z. B. Sommer-Cup 2026"
                 className="flex-1 rounded-md border border-gray-300 bg-gray-100 px-4 py-3 text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-50"
               />
@@ -121,6 +162,15 @@ export default function Tournaments() {
                 Erstellen
               </button>
             </div>
+            {tournamentNameError ? (
+              <p
+                id="tournament-name-error"
+                role="alert"
+                className="text-sm text-red-700 dark:text-red-400"
+              >
+                {tournamentNameError}
+              </p>
+            ) : null}
             <p className="text-sm text-gray-500 dark:text-gray-400">
               Nach dem Erstellen werden die Teilnehmer hinzugefügt.
             </p>
@@ -232,7 +282,19 @@ export default function Tournaments() {
                   <input
                     id={`participant-name-${tournament.id}`}
                     name="participantName"
-                    required
+                    aria-invalid={Boolean(participantErrors[tournament.id])}
+                    aria-describedby={
+                      participantErrors[tournament.id]
+                        ? `participant-name-error-${tournament.id}`
+                        : undefined
+                    }
+                    onChange={() =>
+                      setParticipantErrors((errors) => {
+                        const nextErrors = { ...errors };
+                        delete nextErrors[tournament.id];
+                        return nextErrors;
+                      })
+                    }
                     placeholder="Teilnehmername"
                     className="flex-1 rounded-md border border-gray-300 bg-gray-100 px-4 py-2 text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-50"
                   />
@@ -243,6 +305,15 @@ export default function Tournaments() {
                     Hinzufügen
                   </button>
                 </form>
+                {participantErrors[tournament.id] ? (
+                  <p
+                    id={`participant-name-error-${tournament.id}`}
+                    role="alert"
+                    className="mt-2 text-sm text-red-700 dark:text-red-400"
+                  >
+                    {participantErrors[tournament.id]}
+                  </p>
+                ) : null}
               </li>
             ))}
           </ul>

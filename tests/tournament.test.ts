@@ -3,6 +3,7 @@ import {
   createTournament,
   generatePairings,
   updateTournamentParticipants,
+  validateParticipantName,
 } from "../lib/tournament";
 
 describe("createTournament", () => {
@@ -15,11 +16,11 @@ describe("createTournament", () => {
   });
 });
 
-describe("createTournament with a whitespace-only name", () => {
-  it("uses an empty tournament name", () => {
-    const tournament = createTournament("   ");
-
-    expect(tournament.name).toBe("");
+describe("createTournament with an empty name", () => {
+  it("rejects a whitespace-only name", () => {
+    expect(() => createTournament("   ")).toThrow(
+      "Ein Turniername darf nicht leer sein.",
+    );
   });
 });
 
@@ -103,5 +104,23 @@ describe("generatePairings", () => {
 
     expect(updatedTournament.participants).toEqual(["Anna", "Ben", "Chris"]);
     expect(updatedTournament.rounds).toBeUndefined();
+  });
+});
+
+describe("validateParticipantName", () => {
+  it("rejects an empty participant name", () => {
+    expect(validateParticipantName("   ", [])).toBe(
+      "Bitte gib einen Teilnehmernamen ein.",
+    );
+  });
+
+  it("rejects a duplicate name regardless of surrounding whitespace or case", () => {
+    expect(validateParticipantName("  aLeX ", ["Alex"])).toBe(
+      "Dieser Teilnehmername ist bereits vorhanden.",
+    );
+  });
+
+  it("accepts a unique participant name", () => {
+    expect(validateParticipantName("  Alex  ", ["Sam"])).toBeNull();
   });
 });
