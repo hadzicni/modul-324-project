@@ -77,6 +77,12 @@ function isTournamentMatch(value: unknown): value is TournamentMatch {
   const match = value as Record<string, unknown>;
   return (
     (typeof match.participant1 === "string" || match.participant1 === null) &&
-    (typeof match.participant2 === "string" || match.participant2 === null)
+    (typeof match.participant2 === "string" || match.participant2 === null) &&
+    isOptionalScore(match.score1) &&
+    isOptionalScore(match.score2)
   );
+}
+
+function isOptionalScore(value: unknown): value is number | undefined {
+  return value === undefined || typeof value === "number";
 }
