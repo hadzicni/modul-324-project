@@ -34,6 +34,20 @@ describe("tournament creation integration", () => {
     expect(nameInput.value).toBe("");
   });
 
+  it("shows an error and does not create a tournament without a name", () => {
+    render(createElement(Tournaments));
+
+    const nameInput = screen.getByLabelText<HTMLInputElement>("Turniername");
+    fireEvent.change(nameInput, { target: { value: "   " } });
+    fireEvent.click(screen.getByRole("button", { name: "Erstellen" }));
+
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Bitte gib einen Turniernamen ein.",
+    );
+    expect(screen.getByText("Noch keine Turniere vorhanden.")).toBeTruthy();
+    expect(nameInput.value).toBe("   ");
+  });
+
   it("focuses the name input when the empty-state button is clicked", () => {
     render(createElement(Tournaments));
 

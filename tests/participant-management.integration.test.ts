@@ -45,6 +45,42 @@ describe("participant management integration", () => {
     expect(participantInput.value).toBe("");
   });
 
+  it("rejects empty and duplicate participant names with helpful errors", () => {
+    render(createElement(Tournaments));
+
+    const tournamentNameInput =
+      screen.getByLabelText<HTMLInputElement>("Turniername");
+    fireEvent.change(tournamentNameInput, {
+      target: { value: "Sommer-Cup" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Erstellen" }));
+
+    const participantInput = screen.getByLabelText<HTMLInputElement>(
+      "Teilnehmername für Sommer-Cup",
+    );
+    fireEvent.change(participantInput, { target: { value: "   " } });
+    fireEvent.click(screen.getByRole("button", { name: "Hinzufügen" }));
+
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Bitte gib einen Teilnehmernamen ein.",
+    );
+    expect(screen.getByText("0 Teilnehmer")).toBeTruthy();
+
+    fireEvent.change(participantInput, { target: { value: "Alex" } });
+    fireEvent.click(screen.getByRole("button", { name: "Hinzufügen" }));
+    fireEvent.change(participantInput, { target: { value: " alex " } });
+    fireEvent.click(screen.getByRole("button", { name: "Hinzufügen" }));
+
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Dieser Teilnehmername ist bereits vorhanden.",
+    );
+    expect(screen.getByText("1 Teilnehmer")).toBeTruthy();
+    expect(
+      screen.getByRole("list", { name: "Teilnehmer von Sommer-Cup" })
+        .textContent,
+    ).toContain("Alex");
+  });
+
   it("removes a participant from the tournament list", () => {
     render(createElement(Tournaments));
 

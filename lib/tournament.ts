@@ -16,9 +16,14 @@ export type TournamentMatch = {
 };
 
 export function createTournament(name: string): Tournament {
+  const trimmedName = name.trim();
+  if (!trimmedName) {
+    throw new Error("Ein Turniername darf nicht leer sein.");
+  }
+
   return {
     id: crypto.randomUUID(),
-    name: name.trim(),
+    name: trimmedName,
     participants: [],
   };
 }
@@ -90,4 +95,25 @@ function getRoundName(matchCount: number): string {
   };
 
   return roundNames[matchCount] ?? `Runde der letzten ${matchCount * 2}`;
+}
+
+export function validateParticipantName(
+  name: string,
+  existingNames: string[],
+): string | null {
+  const trimmedName = name.trim();
+  if (!trimmedName) {
+    return "Bitte gib einen Teilnehmernamen ein.";
+  }
+
+  if (
+    existingNames.some(
+      (existingName) =>
+        existingName.trim().toLowerCase() === trimmedName.toLowerCase(),
+    )
+  ) {
+    return "Dieser Teilnehmername ist bereits vorhanden.";
+  }
+
+  return null;
 }
