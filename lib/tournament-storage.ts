@@ -34,7 +34,7 @@ export function saveTournaments(
 }
 
 // Only checks the required fields, so later fields such as pairings or results are kept.
-function isTournament(value: unknown): value is Tournament {
+export function isTournament(value: unknown): value is Tournament {
   if (typeof value !== "object" || value === null) {
     return false;
   }
