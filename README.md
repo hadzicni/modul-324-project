@@ -63,11 +63,23 @@ Der Workflow `Unit Tests` führt `pnpm test` bei Pull Requests und bei Pushes au
 Mit laufendem Docker im Hauptverzeichnis des Repositorys ausführen:
 
 ```bash
+docker compose up --build
+```
+
+Docker Compose baut das Image aus dem `Dockerfile` und startet die Anwendung. Sie ist unter <http://localhost:3000> erreichbar.
+
+Gestoppt wird sie in einem zweiten Terminal im gleichen Ordner. Dabei wird auch der Container entfernt:
+
+```bash
+docker compose down
+```
+
+Ohne Docker Compose geht es mit diesen Befehlen. Mit `Ctrl+C` lässt sich der Container stoppen.
+
+```bash
 docker build -t tournament-maker .
 docker run --rm -p 127.0.0.1:3000:3000 tournament-maker
 ```
-
-Die Anwendung ist unter <http://localhost:3000> erreichbar. Mit `Ctrl+C` lässt sich der Container stoppen.
 
 # BBZBL Modul 324: Web-Applikation Template
 
