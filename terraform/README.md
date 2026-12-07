@@ -2,9 +2,11 @@
 
 Terraform richtet in `us-east-1` ein öffentliches Subnetz mit einer Ubuntu-24.04-EC2-Instanz ein. Die Konfiguration setzt ein AWS Academy Learner Lab mit dem Schlüsselpaar `vockey` und dem Instanzprofil `LabInstanceProfile` voraus. Der Workflow speichert den Terraform-State in einem privaten, versionierten S3-Bucket im selben AWS-Konto.
 
+Die AWS-Ressourcen in `main.tf` basieren auf der [öffentlichen Modul-324-Musterlösung](https://github.com/herrhodel/modul-324-muster/blob/ebdf34b4693e0e6b555266516b521ec281d3855b/terraform/main.tf). Sie entspricht der Terraform-Vorlage des Nginx-Übungsprojekts. Für dieses Projekt verwenden wir eigene Ressourcen-Tags und einen eigenen S3-State. So bleibt die Infrastruktur des Übungsprojekts getrennt. SSH ist auf Wunsch für eine festgelegte Adresse offen. Das Release-Image liegt bereits in der GitHub Container Registry, daher ist hier kein ECR-Repository nötig.
+
 ## GitHub vorbereiten
 
-Unter **Settings → Environments** die Umgebung `aws` anlegen oder öffnen. Dort ein Environment Secret namens `AWS_CREDENTIALS` mit dem Inhalt des temporären AWS-CLI-Profils aus dem Learner Lab hinterlegen:
+Unter **Settings → Secrets and variables → Actions** das Repository-Secret `AWS_CREDENTIALS` verwenden. Alternativ kann das Secret im GitHub-Environment `aws` liegen. Als Wert dient das vollständige temporäre AWS-CLI-Profil aus dem Learner Lab:
 
 ```ini
 [default]
