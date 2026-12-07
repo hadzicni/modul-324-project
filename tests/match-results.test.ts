@@ -4,6 +4,7 @@ import {
   generatePairings,
   getCurrentRoundIndex,
   getMatchWinner,
+  getTournamentWinner,
   saveMatchResult,
 } from "../lib/tournament";
 import { parseTournaments } from "../lib/tournament-storage";
@@ -129,6 +130,19 @@ describe("getCurrentRoundIndex", () => {
     );
 
     expect(getCurrentRoundIndex(rounds)).toBe(1);
+  });
+});
+
+describe("getTournamentWinner", () => {
+  it("returns the winner of the final once it is played", () => {
+    let rounds = generatePairings(fourParticipants);
+    rounds = saveMatchResult(rounds, 0, 0, 2, 1);
+    rounds = saveMatchResult(rounds, 0, 1, 2, 1);
+    expect(getTournamentWinner(rounds)).toBeNull();
+
+    rounds = saveMatchResult(rounds, 1, 0, 1, 2);
+
+    expect(getTournamentWinner(rounds)).toBe("Chris");
   });
 });
 
