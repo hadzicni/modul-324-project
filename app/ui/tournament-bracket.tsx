@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import {
   canSaveMatchResult,
@@ -7,9 +8,12 @@ import {
   getCurrentRoundIndex,
   getMatchWinner,
   saveMatchResult,
+  type Tournament,
   type TournamentRound,
 } from "@/lib/tournament";
+import { getShareLink } from "@/lib/tournament-share";
 import MatchCard from "@/app/ui/match-card";
+import ShareLink from "@/app/ui/share-link";
 import { useStoredTournaments } from "@/app/ui/use-stored-tournaments";
 
 const MATCH_HEIGHT = 80;
@@ -72,6 +76,72 @@ export default function TournamentBracket({
 
   const canGeneratePairings = tournament.participants.length >= 2;
   const { rounds } = tournament;
+  const shareLink = getShareLink(window.location.origin, tournament);
+
+  return (
+    <TournamentView
+      tournament={tournament}
+      onSaveResult={(roundIndex, matchIndex, score1, score2) => {
+        if (rounds) {
+          updateRounds(
+            saveMatchResult(rounds, roundIndex, matchIndex, score1, score2),
+          );
+        }
+      }}
+    >
+      <section
+        aria-labelledby="pairings-title"
+        className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between"
+      >
+        <div>
+          <h2 id="pairings-title" className="text-lg font-semibold">
+            Spielpaarungen
+          </h2>
+          {canGeneratePairings ? (
+            <p className="text-sm text-slate-600">
+              Die Paarungen werden aus der Teilnehmerliste erstellt.
+            </p>
+          ) : (
+            <p className="text-sm text-slate-600">
+              Für die Paarungen werden mindestens zwei Teilnehmer benötigt.
+            </p>
+          )}
+        </div>
+        <button
+          type="button"
+          disabled={!canGeneratePairings}
+          onClick={handleGeneratePairings}
+          className="rounded-md bg-blue-700 px-5 py-2.5 font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600"
+        >
+          {tournament.rounds
+            ? "Paarungen neu generieren"
+            : "Paarungen generieren"}
+        </button>
+      </section>
+      {/* The key resets the "copied" message when the tournament changes. */}
+      <ShareLink key={shareLink} link={shareLink} />
+    </TournamentView>
+  );
+}
+
+type TournamentViewProps = {
+  tournament: Tournament;
+  // Without it, the tournament can only be viewed.
+  onSaveResult?: (
+    roundIndex: number,
+    matchIndex: number,
+    score1: number,
+    score2: number,
+  ) => void;
+  children?: ReactNode;
+};
+
+export function TournamentView({
+  tournament,
+  onSaveResult,
+  children,
+}: TournamentViewProps) {
+  const { rounds } = tournament;
   const currentRoundIndex = rounds ? getCurrentRoundIndex(rounds) : -1;
 
   return (
@@ -94,35 +164,7 @@ export default function TournamentBracket({
           </p>
         </header>
 
-        <section
-          aria-labelledby="pairings-title"
-          className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <div>
-            <h2 id="pairings-title" className="text-lg font-semibold">
-              Spielpaarungen
-            </h2>
-            {canGeneratePairings ? (
-              <p className="text-sm text-slate-600">
-                Die Paarungen werden aus der Teilnehmerliste erstellt.
-              </p>
-            ) : (
-              <p className="text-sm text-slate-600">
-                Für die Paarungen werden mindestens zwei Teilnehmer benötigt.
-              </p>
-            )}
-          </div>
-          <button
-            type="button"
-            disabled={!canGeneratePairings}
-            onClick={handleGeneratePairings}
-            className="rounded-md bg-blue-700 px-5 py-2.5 font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600"
-          >
-            {tournament.rounds
-              ? "Paarungen neu generieren"
-              : "Paarungen generieren"}
-          </button>
-        </section>
+        {children}
 
         {rounds ? (
           <section
@@ -222,11 +264,9 @@ export default function TournamentBracket({
                       }}
                     >
                       {round.matches.map((match, matchIndex) => {
-                        const canSave = canSaveMatchResult(
-                          rounds,
-                          roundIndex,
-                          matchIndex,
-                        );
+                        const canSave =
+                          onSaveResult !== undefined &&
+                          canSaveMatchResult(rounds, roundIndex, matchIndex);
 
                         return (
                           <MatchCard
@@ -242,14 +282,11 @@ export default function TournamentBracket({
                             }
                             canChangeResult={canSave}
                             onSave={(score1, score2) =>
-                              updateRounds(
-                                saveMatchResult(
-                                  rounds,
-                                  roundIndex,
-                                  matchIndex,
-                                  score1,
-                                  score2,
-                                ),
+                              onSaveResult?.(
+                                roundIndex,
+                                matchIndex,
+                                score1,
+                                score2,
                               )
                             }
                           />
