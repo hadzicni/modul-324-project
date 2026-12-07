@@ -1,0 +1,6 @@
+services:
+  tournament-maker:
+    build: .
+    ports:
+      # Only reachable from this computer, like the docker run command in the README.
+      - "127.0.0.1:3000:3000"
