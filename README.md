@@ -46,6 +46,7 @@ pnpm install
 | `pnpm start`        | Startet den Production-Build (vorher `pnpm build` ausführen) |
 | `pnpm lint`         | Prüft den Code mit ESLint                                    |
 | `pnpm test`         | Führt alle Unit-Tests mit Vitest aus                         |
+| `pnpm e2e`          | Führt die End-to-End-Tests mit Playwright aus                |
 | `pnpm format`       | Formatiert den Code mit Prettier                             |
 | `pnpm format:check` | Prüft, ob der Code korrekt formatiert ist                    |
 
@@ -57,6 +58,21 @@ pnpm install
 
 Der Workflow `Unit Tests` führt `pnpm test` bei Pull Requests und bei Pushes auf
 `main` aus. Die Ergebnisse stehen in der Job-Zusammenfassung in GitHub Actions.
+
+### End-to-End-Tests
+
+`e2e/` enthält die Playwright-Tests. Sie erstellen den Production-Build und
+starten ihn auf <http://127.0.0.1:3100>. Vor dem ersten Lauf einmalig den
+Browser installieren:
+
+```bash
+pnpm exec playwright install chromium
+pnpm e2e
+```
+
+Den HTML-Report öffnet `pnpm exec playwright show-report`. Der Workflow
+`E2E Tests` läuft bei Pull Requests und bei Pushes auf `main`. Den Report findet
+man im Workflow-Lauf unter **Artifacts** als `playwright-report`.
 
 ## Mit Docker starten
 
