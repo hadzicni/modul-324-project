@@ -7,6 +7,7 @@ import {
   generatePairings,
   getCurrentRoundIndex,
   getMatchWinner,
+  getTournamentWinner,
   saveMatchResult,
   type Tournament,
   type TournamentRound,
@@ -143,6 +144,7 @@ export function TournamentView({
 }: TournamentViewProps) {
   const { rounds } = tournament;
   const currentRoundIndex = rounds ? getCurrentRoundIndex(rounds) : -1;
+  const winner = rounds ? getTournamentWinner(rounds) : null;
 
   return (
     <main className="flex-1 bg-slate-50 px-4 py-8 text-slate-900 sm:px-8">
@@ -175,6 +177,7 @@ export function TournamentView({
               className="relative flex min-h-80 items-start"
               style={{ gap: `${COLUMN_GAP}px` }}
             >
+              {/* One column more than rounds, for the tournament winner. */}
               <svg
                 aria-hidden="true"
                 className="pointer-events-none absolute left-0 top-0 z-20"
@@ -183,12 +186,14 @@ export function TournamentView({
                   rounds[0].matches.length * (MATCH_HEIGHT + MATCH_GAP)
                 }
                 viewBox={`0 0 ${
-                  rounds.length * (COLUMN_WIDTH + COLUMN_GAP) - COLUMN_GAP
+                  (rounds.length + 1) * (COLUMN_WIDTH + COLUMN_GAP) - COLUMN_GAP
                 } ${
                   ROUND_HEADER_HEIGHT +
                   rounds[0].matches.length * (MATCH_HEIGHT + MATCH_GAP)
                 }`}
-                width={rounds.length * (COLUMN_WIDTH + COLUMN_GAP) - COLUMN_GAP}
+                width={
+                  (rounds.length + 1) * (COLUMN_WIDTH + COLUMN_GAP) - COLUMN_GAP
+                }
               >
                 {rounds.slice(1).map((round, roundOffset) => {
                   const roundIndex = roundOffset + 1;
@@ -230,6 +235,14 @@ export function TournamentView({
                     );
                   });
                 })}
+                <path
+                  d={`M ${
+                    rounds.length * (COLUMN_WIDTH + COLUMN_GAP) - COLUMN_GAP
+                  } ${getMatchCenter(rounds.length - 1, 0)} h ${COLUMN_GAP}`}
+                  fill="none"
+                  stroke="#94a3b8"
+                  strokeWidth="1.5"
+                />
               </svg>
               {rounds.map((round, roundIndex) => {
                 const matchStride = MATCH_HEIGHT + MATCH_GAP;
@@ -296,6 +309,54 @@ export function TournamentView({
                   </section>
                 );
               })}
+              <section
+                aria-label="Turniersieger"
+                className="shrink-0"
+                style={{ width: `${COLUMN_WIDTH}px` }}
+              >
+                <h2 className="mb-4 whitespace-nowrap text-sm font-bold uppercase tracking-wide text-slate-600">
+                  Turniersieger
+                </h2>
+                {/* Puts the card on the line that comes from the final. */}
+                <div
+                  style={{
+                    paddingTop: `${
+                      getMatchCenter(rounds.length - 1, 0) -
+                      ROUND_HEADER_HEIGHT -
+                      MATCH_HEIGHT / 2
+                    }px`,
+                  }}
+                >
+                  <div
+                    className={`flex h-20 flex-col items-center justify-center gap-1 rounded-lg border border-slate-300 px-3 ${
+                      winner
+                        ? "bg-white"
+                        : "border-dashed bg-slate-50 text-slate-500"
+                    }`}
+                  >
+                    {winner ? (
+                      <>
+                        <span className="rounded-md bg-yellow-400 px-2 py-0.5 text-xs font-semibold text-slate-900">
+                          Sieger
+                        </span>
+                        <span
+                          className="max-w-full truncate text-lg font-semibold text-slate-900"
+                          title={winner}
+                        >
+                          {winner}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="font-semibold">Noch offen</span>
+                        <span className="text-xs">
+                          Wird nach dem Finale angezeigt
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </section>
             </div>
           </section>
         ) : null}
