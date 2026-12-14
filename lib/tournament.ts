@@ -24,10 +24,29 @@ export function createTournament(name: string): Tournament {
   }
 
   return {
-    id: crypto.randomUUID(),
+    id: createTournamentId(),
     name: trimmedName,
     participants: [],
   };
+}
+
+// crypto.randomUUID() only exists in secure contexts (HTTPS or localhost),
+// but the AWS deployment is served over plain HTTP.
+function createTournamentId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0"));
+
+  return [
+    hex.slice(0, 4),
+    hex.slice(4, 6),
+    hex.slice(6, 8),
+    hex.slice(8, 10),
+    hex.slice(10, 16),
+  ]
+    .map((group) => group.join(""))
+    .join("-");
 }
 
 export function generatePairings(participants: string[]): TournamentRound[] {

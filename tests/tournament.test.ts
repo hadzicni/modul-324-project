@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createTournament,
   generatePairings,
@@ -30,6 +30,24 @@ describe("createTournament ids", () => {
     const secondTournament = createTournament("Sommer-Cup");
 
     expect(firstTournament.id).not.toBe(secondTournament.id);
+  });
+});
+
+describe("createTournament without a secure context", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("creates a UUID without crypto.randomUUID", () => {
+    vi.stubGlobal("crypto", {
+      getRandomValues: crypto.getRandomValues.bind(crypto),
+    });
+
+    const tournament = createTournament("Sommer-Cup");
+
+    expect(tournament.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
   });
 });
 
