@@ -46,3 +46,20 @@ test("Paarungen generieren", async ({ page }) => {
   await expect(matches).toContainText("Anna");
   await expect(matches).toContainText("Ben");
 });
+
+test("Turniersieger anzeigen", async ({ page }) => {
+  await createTournament(page, "Sommer-Cup");
+  await addParticipant(page, "Sommer-Cup", "Anna");
+  await addParticipant(page, "Sommer-Cup", "Ben");
+  await page.getByRole("link", { name: "Öffnen" }).click();
+  await page.getByRole("button", { name: "Paarungen generieren" }).click();
+
+  const winner = page.getByRole("region", { name: "Turniersieger" });
+  await expect(winner).toContainText("Noch offen");
+
+  await page.getByLabel("Resultat von Anna").fill("1");
+  await page.getByLabel("Resultat von Ben").fill("3");
+  await page.getByRole("button", { name: "Ergebnis speichern" }).click();
+
+  await expect(winner.getByText("Ben", { exact: true })).toBeVisible();
+});

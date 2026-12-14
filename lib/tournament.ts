@@ -87,6 +87,11 @@ export function getMatchWinner(match: TournamentMatch): string | null {
   return score1 > score2 ? participant1 : participant2;
 }
 
+// generatePairings always ends with the final, a round with a single match.
+export function getTournamentWinner(rounds: TournamentRound[]): string | null {
+  return getMatchWinner(rounds[rounds.length - 1].matches[0]);
+}
+
 // The current round is the first one with an open match. Byes have nothing to play.
 // Returns -1 when every match is played.
 export function getCurrentRoundIndex(rounds: TournamentRound[]): number {
