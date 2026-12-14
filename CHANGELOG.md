@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/hadzicni/modul-324-project/compare/v0.6.0...v0.6.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* Kamal-Service-Label im Release-Image ergänzen ([#46](https://github.com/hadzicni/modul-324-project/issues/46)) ([#87](https://github.com/hadzicni/modul-324-project/issues/87)) ([5300ae5](https://github.com/hadzicni/modul-324-project/commit/5300ae52aa1c0eb984ed3aad481b864ad1bd57af))
+
 ## [0.6.0](https://github.com/hadzicni/modul-324-project/compare/v0.5.1...v0.6.0) (2026-12-14)
 
 
