@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/hadzicni/modul-324-project/compare/v0.5.1...v0.6.0) (2026-12-14)
+
+
+### Features
+
+* Turniersieger anzeigen ([#22](https://github.com/hadzicni/modul-324-project/issues/22)) ([#85](https://github.com/hadzicni/modul-324-project/issues/85)) ([01b19f5](https://github.com/hadzicni/modul-324-project/commit/01b19f577a7500f83bc42edad3b1f470c9db20e4))
+
 ## [0.5.1](https://github.com/hadzicni/modul-324-project/compare/v0.5.0...v0.5.1) (2026-12-07)
 
 
