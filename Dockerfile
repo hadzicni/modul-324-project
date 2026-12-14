@@ -11,6 +11,9 @@ RUN NEXT_STANDALONE=1 pnpm build
 FROM node:24-bookworm-slim AS runtime
 WORKDIR /app
 
+# Kamal checks this label against the service in kamal/config/deploy.yml.
+LABEL service="tournament-maker"
+
 ENV NODE_ENV=production \
     HOSTNAME=0.0.0.0 \
     PORT=3000
