@@ -1,0 +1,144 @@
+name: Deploy to Amazon AWS
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+    secrets:
+      AWS_CREDENTIALS:
+        required: true
+      AWS_SSH_PRIVATE_KEY:
+        required: true
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Existing GHCR release tag (e.g. 0.5.0, without v)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: aws-infrastructure
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: aws
+    env:
+      AWS_REGION: us-east-1
+      VERSION: ${{ inputs.version }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Validate deployment settings
+        env:
+          SSH_HOST_FINGERPRINT: ${{ vars.AWS_SSH_HOST_FINGERPRINT }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+            echo "::error::Enter a published release version such as 0.5.0."
+            exit 1
+          }
+          [[ "$SSH_HOST_FINGERPRINT" =~ ^SHA256:[a-zA-Z0-9+/]{43}$ ]] || {
+            echo "::error::Set AWS_SSH_HOST_FINGERPRINT to the EC2 ED25519 host fingerprint."
+            exit 1
+          }
+
+      - uses: ./.github/shared/aws-credentials-to-env
+        id: credentials
+        with:
+          aws-credentials: ${{ secrets.AWS_CREDENTIALS }}
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ steps.credentials.outputs.access-key-id }}
+          aws-secret-access-key: ${{ steps.credentials.outputs.secret-access-key }}
+          aws-session-token: ${{ steps.credentials.outputs.session-token }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: webfactory/ssh-agent@v0.10.0
+        with:
+          ssh-private-key: ${{ secrets.AWS_SSH_PRIVATE_KEY }}
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4.2"
+          working-directory: kamal
+          bundler-cache: true
+
+      - name: Find deployment server
+        id: server
+        run: |
+          instances=$(aws ec2 describe-instances \
+            --filters 'Name=tag:Name,Values=modul-324-project' 'Name=instance-state-name,Values=running' \
+            --query 'Reservations[].Instances[].{ip:PublicIpAddress,groups:SecurityGroups[?GroupName==`ingress`].GroupId}' \
+            --output json)
+          if ! jq -e 'length == 1 and (.[0].ip != null) and (.[0].groups | length == 1)' <<< "$instances" >/dev/null; then
+            echo "::error::Expected one running modul-324-project EC2 instance with a public IP and the ingress security group."
+            exit 1
+          fi
+          echo "ip=$(jq -r '.[0].ip' <<< "$instances")" >> "$GITHUB_OUTPUT"
+          echo "group=$(jq -r '.[0].groups[0]' <<< "$instances")" >> "$GITHUB_OUTPUT"
+
+      - name: Allow SSH from this runner
+        id: ssh
+        env:
+          GROUP: ${{ steps.server.outputs.group }}
+        run: |
+          runner_ip=$(curl -4fsS --retry 3 https://checkip.amazonaws.com | tr -d '[:space:]')
+          cidr=$(python3 -c 'import ipaddress, sys; print(str(ipaddress.IPv4Address(sys.argv[1])) + "/32")' "$runner_ip")
+          rule=$(aws ec2 authorize-security-group-ingress --group-id "$GROUP" \
+            --ip-permissions "IpProtocol=tcp,FromPort=22,ToPort=22,IpRanges=[{CidrIp=$cidr,Description=GitHub-Actions-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}}]" \
+            --query 'SecurityGroupRules[0].SecurityGroupRuleId' --output text)
+          echo "rule=$rule" >> "$GITHUB_OUTPUT"
+
+      - name: Verify EC2 SSH host key
+        env:
+          SERVER_IP: ${{ steps.server.outputs.ip }}
+          EXPECTED_FINGERPRINT: ${{ vars.AWS_SSH_HOST_FINGERPRINT }}
+        run: |
+          mkdir -p ~/.ssh
+          key_file=$(mktemp)
+          for attempt in {1..6}; do
+            if ssh-keyscan -T 5 -t ed25519 "$SERVER_IP" > "$key_file" 2>/dev/null; then
+              break
+            fi
+            sleep 5
+          done
+          actual=$(ssh-keygen -E sha256 -lf "$key_file" | awk '{print $2}')
+          if [[ "$actual" != "$EXPECTED_FINGERPRINT" ]]; then
+            echo "::error::The EC2 SSH fingerprint does not match AWS_SSH_HOST_FINGERPRINT."
+            exit 1
+          fi
+          cat "$key_file" >> ~/.ssh/known_hosts
+          printf 'Host %s\n  StrictHostKeyChecking yes\n  HostKeyAlgorithms ssh-ed25519\n' "$SERVER_IP" >> ~/.ssh/config
+
+      - name: Deploy published image with Kamal
+        working-directory: kamal
+        env:
+          KAMAL_SERVER_IP: ${{ steps.server.outputs.ip }}
+          KAMAL_IMAGE: ${{ github.repository }}
+          KAMAL_REGISTRY_USERNAME: ${{ github.actor }}
+          KAMAL_REGISTRY_PASSWORD: ${{ github.token }}
+        run: |
+          export KAMAL_IMAGE="${KAMAL_IMAGE,,}"
+          bundle exec kamal server bootstrap
+          bundle exec kamal deploy --skip-push --version="$VERSION"
+          response=$(curl --fail --silent --show-error --retry 5 --retry-all-errors --max-time 15 "http://$KAMAL_SERVER_IP/")
+          grep -Fq 'Tournament Maker' <<< "$response"
+          printf 'Version `%s` is available at [Tournament Maker](http://%s/).\n' "$VERSION" "$KAMAL_SERVER_IP" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove runner SSH access
+        if: always() && steps.ssh.outputs.rule != ''
+        env:
+          GROUP: ${{ steps.server.outputs.group }}
+          RULE: ${{ steps.ssh.outputs.rule }}
+        run: aws ec2 revoke-security-group-ingress --group-id "$GROUP" --security-group-rule-ids "$RULE"

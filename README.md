@@ -24,6 +24,16 @@ Das Ziel ist eine einfache und übersichtliche Plattform, auf der Turniere für 
 - Turniere über Links teilen
 - Live-Ergebnisse anzeigen
 
+## AWS-Deployment
+
+Der Workflow **Release Please** veröffentlicht das Docker-Image in GHCR und deployt danach
+denselben Versions-Tag mit Kamal auf EC2. Die öffentliche Adresse steht nach einem
+erfolgreichen Lauf in der GitHub-Actions-Zusammenfassung. Die zuletzt von Terraform
+ausgegebene Adresse lautet <http://100.26.161.209/>. Bei einem Stopp oder Austausch
+der EC2-Instanz kann sich die öffentliche IP ändern.
+
+Die [Kamal-Anleitung](kamal/README.md) beschreibt die Einrichtung und einen manuellen Test.
+
 ## Lokale Entwicklung
 
 ### Voraussetzungen
