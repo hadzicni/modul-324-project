@@ -9,9 +9,9 @@ verwendet hier das fertige GHCR-Image und leitet HTTP auf Port 3000 im Container
 Unter **Settings → Secrets and variables → Actions → Secrets** die folgenden
 **Repository secrets** verwenden.
 
-| Name | Wert |
-| --- | --- |
-| `AWS_CREDENTIALS` | Der vollständige `[default]`-Block aus **AWS Academy Learner Lab → AWS Details → AWS CLI → Show**, mit Access Key, Secret Key und Session Token. Bei Ablauf den vorhandenen Eintrag aktualisieren. |
+| Name                  | Wert                                                                                                                                                                                                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AWS_CREDENTIALS`     | Der vollständige `[default]`-Block aus **AWS Academy Learner Lab → AWS Details → AWS CLI → Show**, mit Access Key, Secret Key und Session Token. Bei Ablauf den vorhandenen Eintrag aktualisieren.                                                                                    |
 | `AWS_SSH_PRIVATE_KEY` | Der vollständige Inhalt der **PEM-Datei** zum EC2-Schlüsselpaar `vockey`. Öffne im Learner Lab **AWS Details** und klicke bei **SSH key** auf **Download PEM**. Kopiere den Inhalt inklusive BEGIN- und END-Zeile. Verwende das Lab, in dem die Instanz mit Terraform angelegt wurde. |
 
 Unter **Settings → Secrets and variables → Actions → Variables → New repository variable**
