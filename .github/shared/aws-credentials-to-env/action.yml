@@ -1,0 +1,51 @@
+name: Read AWS lab credentials
+description: Read the default profile from an AWS credentials file stored as a GitHub secret
+
+inputs:
+  aws-credentials:
+    description: Contents of the AWS credentials file
+    required: true
+
+outputs:
+  access-key-id:
+    description: AWS access key ID
+    value: ${{ steps.credentials.outputs.access-key-id }}
+  secret-access-key:
+    description: AWS secret access key
+    value: ${{ steps.credentials.outputs.secret-access-key }}
+  session-token:
+    description: AWS session token
+    value: ${{ steps.credentials.outputs.session-token }}
+
+runs:
+  using: composite
+  steps:
+    - id: credentials
+      shell: bash
+      env:
+        AWS_CREDENTIALS: ${{ inputs.aws-credentials }}
+      run: |
+        python3 - <<'PY'
+        import configparser
+        import os
+
+        config = configparser.ConfigParser(interpolation=None, strict=False)
+        try:
+            config.read_string(os.environ["AWS_CREDENTIALS"])
+            profile = config["default"]
+            credentials = {
+                "access-key-id": profile["aws_access_key_id"].strip(),
+                "secret-access-key": profile["aws_secret_access_key"].strip(),
+                "session-token": profile["aws_session_token"].strip(),
+            }
+        except (configparser.Error, KeyError):
+            raise SystemExit("AWS_CREDENTIALS must contain a [default] profile with all three AWS lab credential fields.")
+
+        if any(not value or "\n" in value or "\r" in value for value in credentials.values()):
+            raise SystemExit("AWS lab credential fields must contain non-empty single-line values.")
+
+        with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+            for name, value in credentials.items():
+                print(f"::add-mask::{value}")
+                print(f"{name}={value}", file=output)
+        PY

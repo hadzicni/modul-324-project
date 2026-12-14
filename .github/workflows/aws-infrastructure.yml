@@ -1,0 +1,67 @@
+name: Setup Infrastructure on Amazon AWS
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aws-infrastructure
+
+jobs:
+  terraform:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: aws
+    env:
+      AWS_REGION: us-east-1
+      TF_IN_AUTOMATION: "true"
+      TF_VAR_ssh_cidr: ${{ vars.AWS_SSH_CIDR }}
+
+    defaults:
+      run:
+        working-directory: terraform
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/shared/aws-credentials-to-env
+        id: credentials
+        with:
+          aws-credentials: ${{ secrets.AWS_CREDENTIALS }}
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ steps.credentials.outputs.access-key-id }}
+          aws-secret-access-key: ${{ steps.credentials.outputs.secret-access-key }}
+          aws-session-token: ${{ steps.credentials.outputs.session-token }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.12.2"
+          terraform_wrapper: false
+
+      - name: Initialize Terraform state
+        run: |
+          account_id=$(aws sts get-caller-identity --query Account --output text)
+          bucket="modul-324-project-${account_id}-tfstate"
+          if ! aws s3api head-bucket --bucket "$bucket" --expected-bucket-owner "$account_id"; then
+            aws s3api create-bucket --bucket "$bucket" >/dev/null
+          fi
+          aws s3api put-public-access-block --bucket "$bucket" --expected-bucket-owner "$account_id" \
+            --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+          aws s3api put-bucket-versioning --bucket "$bucket" --expected-bucket-owner "$account_id" \
+            --versioning-configuration Status=Enabled
+          terraform init -input=false -lockfile=readonly -backend-config="bucket=$bucket"
+
+      - name: Validate, plan and apply
+        run: |
+          terraform fmt -check
+          terraform validate
+          terraform plan -input=false -lock-timeout=5m -out=infrastructure.tfplan
+          terraform apply -input=false -lock-timeout=5m infrastructure.tfplan
+          printf 'EC2-IP: `%s`\n' "$(terraform output -raw server_ip)" >> "$GITHUB_STEP_SUMMARY"
