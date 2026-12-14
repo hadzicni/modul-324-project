@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.2](https://github.com/hadzicni/modul-324-project/compare/v0.6.1...v0.6.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* Turnier-ID ohne crypto.randomUUID erzeugen ([#89](https://github.com/hadzicni/modul-324-project/issues/89)) ([#90](https://github.com/hadzicni/modul-324-project/issues/90)) ([f626017](https://github.com/hadzicni/modul-324-project/commit/f626017469cb32a044a113e087a1293fdb3519ec))
+
 ## [0.6.1](https://github.com/hadzicni/modul-324-project/compare/v0.6.0...v0.6.1) (2026-12-14)
 
 
