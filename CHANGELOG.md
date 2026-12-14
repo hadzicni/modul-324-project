@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/hadzicni/modul-324-project/compare/v0.5.0...v0.5.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* Terraform-Prüfsumme für Linux-Runner ergänzen ([#45](https://github.com/hadzicni/modul-324-project/issues/45)) ([#82](https://github.com/hadzicni/modul-324-project/issues/82)) ([84133b0](https://github.com/hadzicni/modul-324-project/commit/84133b02fabeb621db50ddf8eb7db188bfa43a48))
+
 ## [0.5.0](https://github.com/hadzicni/modul-324-project/compare/v0.4.0...v0.5.0) (2026-12-07)
 
 
